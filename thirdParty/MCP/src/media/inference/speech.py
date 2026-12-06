@@ -5,6 +5,7 @@ import json
 import uuid
 import yaml
 import os
+from audio_frontend import preprocess
 def project_root(): return Path(os.environ.get("AVPLAYER_PROJECT_ROOT", ".")).resolve()
 
 class SpeechEngine:
@@ -68,8 +69,13 @@ if __name__ == "__main__":
         engine = SpeechEngine()
         if provider not in ("local", "cloud"):
             raise ValueError("invalid speech provider")
-        segments = engine._transcribe_local(audio) if provider == "local" else engine._transcribe_cloud(audio)
-        value = {"success": bool(segments), "segments": segments, "error": "" if segments else "empty speech result"}
+        prepared = audio.with_suffix(".frontend.wav")
+        frontend = preprocess(audio, prepared)
+        segments = engine._transcribe_local(prepared) if provider == "local" else engine._transcribe_cloud(prepared)
+        prepared.unlink(missing_ok=True)
+        value = {"success": bool(segments), "segments": segments,
+                 "frontend": frontend,
+                 "error": "" if segments else "empty speech result"}
     except Exception as error:
         value = {"success": False, "error": str(error)}
     output.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")

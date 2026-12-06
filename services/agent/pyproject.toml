@@ -18,6 +18,7 @@ dependencies = [
     "langchain-ollama>=1.0,<2.0",
     "langchain-openai>=1.0,<2.0",
     "faster-whisper>=1.1,<2.0",
+    "silero-vad>=5.1,<7.0",
     "av>=14,<19",
 ]
 

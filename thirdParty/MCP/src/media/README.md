@@ -8,7 +8,8 @@
 
 - media_backend：轻量文件工具、任务提交/查询/取消，以及Rabbit消费者执行槽。
 - executor：原生C++工具执行器，通过posix_spawnp调用ffmpeg/ffprobe，不使用shell。
-- inference/speech.py：独立Whisper/云端语音推理，仅输出segments。
+- inference/audio_frontend.py：16kHz/单声道 PCM 归一化、预训练 Silero-VAD 人声切片；模型不可用时使用 RMS fallback。
+- inference/speech.py：独立 Whisper/云端语音推理，先经过音频前处理并返回 segments 与前处理指标。
 - ../messaging/JobStore：SQLite WAL任务状态、取消标记、发布发件箱。
 - ../messaging/Brokers：Rabbit持久分发和确认、Kafka事件交付。
 - ../messaging/EventConsumer：Kafka事件审计消费与幂等保存。
@@ -24,6 +25,10 @@
 - MCP_MEDIA_ROOT：定位src/media/inference/speech.py。
 - AVPLAYER_PROJECT_ROOT：模型/凭据配置根（resource/local-model.yaml、config/secret_key.yaml）。
 - AVPLAYER_WORKER_PYTHON：推理解释器，需要faster-whisper/PyYAML，仅转写使用。
+
+上传视频转写是离线文件链路，没有麦克风回采，因此 WebRTC AEC 不会介入；RNNoise 也未伪装成已集成。实时采集场景应在采集端加入 WebRTC AEC、RNNoise 与 Silero-VAD，再把处理后的 PCM 送入同一识别接口。
+
+安装 Agent 依赖后，`silero-vad` 会自动加载官方预训练模型；首次运行需要下载模型。设置 `AVPLAYER_SILERO_VAD_MODEL` 可指定本地 TorchScript/模型路径，设置 `AVPLAYER_REQUIRE_SILERO_VAD=1` 可禁止 RMS fallback，让模型缺失直接报错。
 - MCP_MEDIA_EXECUTOR：默认与MCP_Server同目录的mcp_media_executor。
 - MCP_MEDIA_SLOTS：每进程执行槽，默认2。
 - MCP_RABBIT_HOST/PORT/USER/PASSWORD/VHOST/QUEUE：Rabbit连接，默认本机5672及guest。
